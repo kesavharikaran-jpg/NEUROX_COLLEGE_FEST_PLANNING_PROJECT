@@ -1,0 +1,432 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FestPilot AI</title>
+<style>
+:root{--navy:#14213d;--blue:#2457d6;--bg:#f4f7fc;--line:#e1e7f0}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:#182230}header{background:linear-gradient(120deg,#14213d,#2457d6);color:white;padding:22px 5%;display:flex;justify-content:space-between;flex-wrap:wrap}header h1{margin:0}header p{margin:6px 0 0;color:#dce6ff}.wrap{max-width:1150px;margin:22px auto;padding:0 16px}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:19px;margin-bottom:16px;box-shadow:0 5px 18px #1b376008}h2{font-size:19px;color:var(--navy);margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}label{display:block;font-weight:bold;font-size:13px;margin:9px 0 5px}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;font:inherit}textarea{min-height:70px}button{background:var(--blue);color:white;border:0;border-radius:8px;padding:10px 14px;font-weight:bold;cursor:pointer;margin:5px 4px 3px 0}button.secondary{background:#eaf0ff;color:#2348a7}button.ok{background:#16834a}button.no{background:#b83232}.small{font-size:12px;color:#667085}.hidden{display:none!important}.stat,.card{border:1px solid var(--line);background:#f8faff;padding:12px;border-radius:10px;margin:9px 0}.stat strong{display:block;font-size:20px;margin-top:5px;color:var(--navy)}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:bold}.green{background:#e5f6ec;color:#126a3c}.red{background:#fdeaea;color:#a32121}.amber{background:#fff2d9;color:#875000}.note{background:#fff8e8;border-left:4px solid #e2a12c;padding:11px;margin:12px 0;font-size:13px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:#e8eef9;color:#234}.tabs button.active{background:var(--navy);color:white}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{background:#f5f7fb}.mapstatus{padding:12px;border-radius:10px;border:2px solid #c93636;background:#fff5f5;margin-top:10px}.mapstatus.good{border-color:#15944d;background:#f0fff5}.progress{height:8px;background:#e8edf5;border-radius:12px;overflow:hidden}.progress span{display:block;height:100%;background:#2457d6}footer{text-align:center;padding:22px;color:#667085;font-size:12px}@media(max-width:650px){.grid,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div><h1>🎓 FestPilot AI</h1><p>College Fest Planning & Management Portal</p></div><div id="badge" class="hidden"></div></header>
+
+<section id="login" class="panel" style="max-width:500px;margin:35px auto">
+<h2>Portal Login</h2>
+<label>Role</label>
+<select id="role" onchange="togglePass()">
+<option value="staff">College Staff / Admin</option>
+<option value="student">Student</option>
+<option value="vendor">Vendor</option>
+</select>
+<label>College email / Vendor ID</label>
+<input id="email" placeholder="Enter demo email or vendor ID">
+<div id="passwrap" class="hidden">
+<label>Vendor access password</label>
+<input id="pass" type="password">
+</div>
+<button onclick="login()">Login</button>
+<div class="note"><b>Demo credentials</b><br>Staff: staff@college.edu<br>Student: student@college.edu<br>Vendor: vendor1 / password FEST2026<br><span class="small">Demo only. Real college email verification and secure authentication need a backend.</span></div>
+</section>
+
+<main id="app" class="wrap hidden">
+<div class="panel">
+<div class="tabs"><button id="tabname" class="active">Portal</button><button class="secondary" onclick="logout()">Logout</button></div>
+<p id="hint" class="small"></p>
+</div>
+
+<section id="staff" class="hidden">
+<div class="panel">
+<h2>1. Event setup & budget allocation</h2>
+<div class="grid">
+<div><label>Fest name</label><input id="fest" placeholder="Annual Day 2027"></div>
+<div><label>Event type</label><select id="type" onchange="suggestBudget()"><option>Annual Day</option><option>Technical Symposium</option><option>Cultural Fest</option><option>Sports Day</option><option>Workshop / Conference</option><option>Graduation Day</option><option>Other</option></select></div>
+<div><label>Total budget (₹)</label><input id="budget" type="number" value="500000" oninput="suggestBudget()"></div>
+<div><label>Expected attendees / students</label><input id="people" type="number" value="1000" oninput="renderVols()"></div>
+<div><label>Event date</label><input id="date" type="date"></div>
+<div><label>Event time</label><input id="eventTime" type="time"></div>
+<div><label>Duration (days)</label><input id="days" type="number" min="1" value="1"></div>
+</div>
+<h3>Department-wise budget (editable)</h3>
+<div id="budgetRows"></div>
+<div id="budgetSummary"></div>
+<button onclick="savePlan()">Save event plan</button>
+<button class="secondary" onclick="resetBudget()">Reset suggestions</button>
+</div>
+
+<div class="panel">
+<h2>2. Venue & Google Maps capacity screening</h2>
+<div class="grid">
+<div><label>Main venue</label><input id="venue" placeholder="Auditorium / Ground"></div>
+<div><label>Address or Google Maps place link</label><input id="address" placeholder="Enter venue address"></div>
+<div><label>Usable area (m²)</label><input id="area" type="number"></div>
+<div><label>Planning density</label><select id="density"><option value="1">1 person/m² – spacious seating</option><option value="1.5" selected>1.5 people/m² – mixed setup</option><option value="2">2 people/m² – standing estimate</option></select></div>
+</div>
+<button onclick="checkVenue()">Analyse capacity</button>
+<div id="venueResult"></div>
+<div id="mapLink"></div>
+<h3>Backup venue</h3>
+<div class="grid">
+<div><label>Backup venue name</label><input id="backup"></div>
+<div><label>Backup address</label><input id="backupAddress"></div>
+</div>
+<p class="small">Capacity is only a rough screening estimate, not a certified occupancy limit. Confirm seating, exits, fire rules and venue approval.</p>
+</div>
+
+<div class="panel">
+<h2>3. Weather forecast</h2>
+<p class="small">Open-Meteo forecast works when online and the selected event date is within its forecast range.</p>
+<div class="grid">
+<div><label>Latitude</label><input id="lat" type="number" step="any" placeholder="11.275"></div>
+<div><label>Longitude</label><input id="lon" type="number" step="any" placeholder="77.583"></div>
+</div>
+<button onclick="weather()">Check event-date forecast</button>
+<div id="weatherResult"></div>
+</div>
+
+<div class="panel">
+<h2>4. Risk factors & emergency contingency plan</h2>
+<p class="small">Staff can record possible event risks and the planned response. Share the saved plan with students and vendors.</p>
+<div class="grid">
+<div><label>Power cut / electrical failure plan</label><textarea id="powerRisk" placeholder="Example: Keep approved generator / UPS backup and contact electrician."></textarea></div>
+<div><label>Medical emergency plan</label><textarea id="medicalRisk" placeholder="Example: First-aid desk, ambulance contact and nearest hospital details."></textarea></div>
+<div><label>Weather / heavy rain plan</label><textarea id="rainRisk" placeholder="Example: Shift to approved backup indoor venue."></textarea></div>
+<div><label>Other risks & response</label><textarea id="otherRisk" placeholder="Crowd management, fire safety, transport delay, etc."></textarea></div>
+</div>
+<button onclick="savePlan()">Save risk & event updates</button>
+<p class="small">Confirm emergency contacts, trained personnel, venue permissions and official safety procedures before the event.</p>
+</div>
+
+<div class="panel">
+<h2>5. Department-wise volunteer limits</h2>
+<p class="small">Suggested count is calculated from expected attendees. Staff can edit each limit.</p>
+<div id="volRows"></div>
+<button onclick="saveLimits()">Save volunteer limits</button>
+</div>
+
+<div class="panel">
+<h2>6. Vendor quotations, decisions & backup vendor</h2>
+<div class="grid">
+<div><label>Vendor access password</label><input id="vendorCode" value="FEST2026"></div>
+<div><label>Portal link</label><input id="portalLink" readonly></div>
+</div>
+<button onclick="saveCode()">Save vendor password</button>
+<button class="secondary" onclick="copyLink()">Copy link</button>
+<div id="vendorList"></div>
+</div>
+
+<div class="panel">
+<h2>7. Multi-day event schedule & vendor work allocation</h2>
+<p class="small">Staff can publish each day's event, timing, venue and assign a vendor to their service slot.</p>
+<div class="grid">
+<div><label>Event day</label><select id="scheduleDay"></select></div>
+<div><label>Event date</label><input id="scheduleDate" type="date"></div>
+<div><label>Event / programme name</label><input id="scheduleName" placeholder="Opening ceremony / DJ night"></div>
+<div><label>Start time</label><input id="scheduleStart" type="time"></div>
+<div><label>End time</label><input id="scheduleEnd" type="time"></div>
+<div><label>Venue</label><input id="scheduleVenue" placeholder="Main stage / Auditorium"></div>
+<div><label>Department / service</label><select id="scheduleDepartment" onchange="renderScheduleVendors()"></select></div>
+<div><label>Assigned vendor</label><select id="scheduleVendor"></select></div>
+<div><label>Vendor work / responsibility</label><input id="scheduleWork" placeholder="DJ setup and live performance"></div>
+</div>
+<button onclick="addSchedule()">Publish schedule item</button>
+<div id="scheduleAdminList"></div>
+</div>
+
+<div class="panel">
+<h2>8. What-if simulator</h2>
+<div class="grid">
+<div><label>Revised budget (₹)</label><input id="whatBudget" type="number" value="350000"></div>
+<div><label>Volunteer shortage</label><input id="shortage" type="number" value="3"></div>
+</div>
+<button onclick="simulate()">Run simulation</button>
+<div id="simulation"></div>
+</div>
+</section>
+
+<section id="student" class="hidden">
+<div class="panel">
+<h2>Published event details</h2>
+<div id="eventInfo"></div>
+</div>
+<div class="panel">
+<h2>Published multi-day event schedule</h2>
+<div id="studentSchedule"></div>
+</div>
+<div class="panel">
+<h2>Student volunteer application</h2>
+<div class="grid">
+<div><label>Your name</label><input id="sname"></div>
+<div><label>Department / year</label><input id="sdept"></div>
+</div>
+<label>Volunteer department</label>
+<select id="vchoice"></select>
+<button onclick="applyVolunteer()">Apply</button>
+<div id="applyResult"></div>
+<h3>Volunteer status</h3>
+<div id="volStatus"></div>
+</div>
+</section>
+
+<section id="vendor" class="hidden">
+<div class="panel">
+<h2>Published event details</h2>
+<div id="vendorEventInfo"></div>
+</div>
+<div class="panel">
+<h2>Your vendor work schedule</h2>
+<p class="small">Only the schedule assigned to your vendor account will appear here.</p>
+<div id="vendorSchedule"></div>
+</div>
+<div class="panel">
+<h2>My quotation status</h2>
+<div id="myQuoteStatus"></div>
+</div>
+<div class="panel">
+<h2>Vendor quotation submission</h2>
+<div class="grid">
+<div><label>Business / shop name</label><input id="business"></div>
+<div><label>Contact person</label><input id="contact"></div>
+<div><label>Service department</label><select id="vdepartment"></select></div>
+<div><label>Quotation amount (₹)</label><input id="amount" type="number"></div>
+</div>
+<label>Quotation details</label>
+<textarea id="details"></textarea>
+<button onclick="submitQuote()">Submit quotation</button>
+<div id="quoteResult"></div>
+</div>
+</section>
+</main>
+<footer>FestPilot AI • College event planning prototype • Verify all real-world safety and supplier details.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const deps=[["Stage",.22,250],["Food",.25,100],["Decoration",.10,180],["Sound & DJ",.12,200],["Photography",.08,250],["Security",.10,120],["Transport",.08,150],["Other",.05,300]];
+let user="",role="",code=localStorage.fpCode||"FEST2026";
+let alloc=JSON.parse(localStorage.fpAlloc||"{}");
+let plan=JSON.parse(localStorage.fpPlan||"{}");
+let limits=JSON.parse(localStorage.fpLimits||"{}");
+let quotes=JSON.parse(localStorage.fpQuotes||"[]");
+let apps=JSON.parse(localStorage.fpApps||"[]");
+let backupVendors=JSON.parse(localStorage.fpBackupVendors||"{}");
+let schedules=JSON.parse(localStorage.fpSchedules||"[]");
+
+function money(n){return "₹"+Number(n||0).toLocaleString("en-IN")}
+function togglePass(){$("passwrap").classList.toggle("hidden",$("role").value!=="vendor")}
+function login(){
+role=$("role").value;user=$("email").value.trim();
+if(!user)return alert("Enter your email or vendor ID");
+if(role==="staff"&&user!=="staff@college.edu")return alert("Use demo staff email");
+if(role==="student"&&user!=="student@college.edu")return alert("Use demo student email");
+if(role==="vendor"&&$("pass").value!==code)return alert("Incorrect vendor password");
+if(role==="vendor"&&!quotes.some(q=>q.email===user)&&user!=="vendor1")return alert("Vendor account not found. Submit a quotation using vendor1 first.");
+$("login").classList.add("hidden");$("app").classList.remove("hidden");
+["staff","student","vendor"].forEach(x=>$(x).classList.toggle("hidden",x!==role));
+$("tabname").textContent=role.toUpperCase()+" PORTAL";
+$("hint").textContent="Logged in as "+user;
+if(role==="staff")initStaff();
+if(role==="student")initStudent();
+if(role==="vendor")initVendor();
+}
+function logout(){location.reload()}
+function initStaff(){
+$("fest").value=plan.name||"";
+$("type").value=plan.type||"Annual Day";
+$("budget").value=plan.budget||500000;
+$("people").value=plan.people||1000;
+$("date").value=plan.date||"";
+$("eventTime").value=plan.eventTime||"";
+$("days").value=plan.days||1;
+$("venue").value=plan.venue||"";
+$("address").value=plan.address||"";
+$("backup").value=plan.backup||"";
+$("backupAddress").value=plan.backupAddress||"";
+$("powerRisk").value=plan.powerRisk||"";
+$("medicalRisk").value=plan.medicalRisk||"";
+$("rainRisk").value=plan.rainRisk||"";
+$("otherRisk").value=plan.otherRisk||"";
+$("vendorCode").value=code;
+$("portalLink").value=location.href;
+suggestBudget();renderVols();renderQuotes();initScheduleEditor();
+}
+function suggestBudget(){
+let b=+$("budget").value||0;
+deps.forEach(d=>{if(alloc[d[0]]===undefined)alloc[d[0]]=Math.round(b*d[1])});
+renderBudget();
+}
+function renderBudget(){
+$("budgetRows").innerHTML=deps.map(d=>`<div class="grid"><label>${d[0]}</label><input type="number" value="${alloc[d[0]]||0}" onchange="alloc['${d[0]}']=+this.value;renderBudget()"></div>`).join("");
+let used=deps.reduce((s,d)=>s+(+alloc[d[0]]||0),0);
+$("budgetSummary").innerHTML=`<div class="stat">Allocated: <strong>${money(used)}</strong>Remaining: <strong>${money((+$("budget").value||0)-used)}</strong></div>`;
+}
+function resetBudget(){alloc={};suggestBudget()}
+function savePlan(){
+plan={...plan,name:$("fest").value,type:$("type").value,budget:+$("budget").value,people:+$("people").value,date:$("date").value,eventTime:$("eventTime").value,days:+$("days").value,venue:$("venue").value,address:$("address").value,backup:$("backup").value,backupAddress:$("backupAddress").value,powerRisk:$("powerRisk").value,medicalRisk:$("medicalRisk").value,rainRisk:$("rainRisk").value,otherRisk:$("otherRisk").value};
+localStorage.fpPlan=JSON.stringify(plan);
+localStorage.fpAlloc=JSON.stringify(alloc);
+alert("Event plan and updates saved");
+}
+function checkVenue(){
+let capacity=(+$("area").value||0)*(+$("density").value||1),people=+$("people").value||0;
+$("venueResult").innerHTML=`<div class="mapstatus ${capacity>=people?"good":""}">Estimated capacity: <b>${Math.floor(capacity)}</b><br>Expected attendees: ${people}<br>${capacity>=people?"Capacity estimate is sufficient.":"Capacity estimate is below expected attendance."}</div>`;
+let q=$("address").value||$("venue").value;
+$("mapLink").innerHTML=`<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}">Open venue in Google Maps ↗</a>`;
+}
+async function weather(){
+let lat=$("lat").value,lon=$("lon").value,date=$("date").value;
+if(!lat||!lon||!date)return alert("Enter latitude, longitude and event date");
+$("weatherResult").textContent="Checking forecast...";
+try{
+let r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=precipitation_probability_max,temperature_2m_max,temperature_2m_min&timezone=auto&start_date=${date}&end_date=${date}`);
+let j=await r.json();
+if(!j.daily||!j.daily.time.length)throw Error("Forecast unavailable for this date");
+let msg=`Rain probability: ${j.daily.precipitation_probability_max[0]}% • Temperature: ${j.daily.temperature_2m_min[0]}–${j.daily.temperature_2m_max[0]}°C`;
+$("weatherResult").textContent=msg;plan.weatherText=msg;localStorage.fpPlan=JSON.stringify(plan);
+}catch(e){$("weatherResult").textContent="Forecast unavailable. Check the date or try again later."}
+}
+function renderVols(){
+let n=+$("people").value||1000;
+$("volRows").innerHTML=deps.map(d=>`<div class="grid"><label>${d[0]} suggested ${Math.max(1,Math.ceil(n/d[2]))}</label><input type="number" id="lim_${d[0]}" value="${limits[d[0]]??Math.max(1,Math.ceil(n/d[2]))}"></div>`).join("");
+}
+function saveLimits(){
+deps.forEach(d=>limits[d[0]]=+$("lim_"+d[0]).value||0);
+localStorage.fpLimits=JSON.stringify(limits);alert("Volunteer limits saved");
+}
+function saveCode(){
+code=$("vendorCode").value.trim();
+if(!code)return alert("Password cannot be empty");
+localStorage.fpCode=code;alert("Demo password saved. Share privately.");
+}
+function copyLink(){
+navigator.clipboard?.writeText(location.href).then(()=>alert("Link copied")).catch(()=>alert("Copy address bar link manually."));
+}
+function renderQuotes(){
+if(!$("vendorList"))return;
+$("vendorList").innerHTML=quotes.length?quotes.map((q,i)=>{
+let cap=+alloc[q.department]||0,within=q.amount<=cap;
+return `<div class="card"><b>${q.business}</b> — ${q.department}<p>Contact: ${q.contact}<br>Quote: ${money(q.amount)} • Allocation: ${money(cap)}<br><span class="pill ${within?"green":"red"}">${within?"Within budget":"Exceeds budget"}</span> • <b>${q.status}</b></p><p>${q.details}</p>${q.status==="Pending"?`<button class="ok" onclick="decide(${i},'Accepted')">Accept</button><button class="no" onclick="decide(${i},'Rejected')">Reject</button>`:""}${q.status!=="Rejected"?`<p><label>Backup vendor for ${q.department}</label><button class="secondary" onclick="selectBackup(${i})">Select as backup vendor</button></p>`:""}</div>`;
+}).join(""):"No vendor quotations submitted yet.";
+}
+function decide(i,s){
+quotes[i].status=s;
+if(s==="Rejected"&&backupVendors[quotes[i].department]===i)delete backupVendors[quotes[i].department];
+localStorage.fpQuotes=JSON.stringify(quotes);
+localStorage.fpBackupVendors=JSON.stringify(backupVendors);
+renderQuotes();
+}
+function selectBackup(i){
+let q=quotes[i],primary=quotes.findIndex((x,j)=>j!==i&&x.department===q.department&&x.status==="Accepted");
+if(primary<0)return alert("First accept the primary vendor for this department. Then select a different vendor as backup.");
+if(q.status==="Rejected"||q.status==="Accepted")return alert("Select a different pending vendor as the backup.");
+let previous=backupVendors[q.department];
+if(previous!==undefined&&previous!==i&&quotes[previous])quotes[previous].status=quotes[previous].previousStatus||"Pending";
+q.previousStatus=q.status;q.status="Backup Selected";backupVendors[q.department]=i;
+localStorage.fpQuotes=JSON.stringify(quotes);
+localStorage.fpBackupVendors=JSON.stringify(backupVendors);
+renderQuotes();alert("Backup vendor selected for "+q.department);
+}
+
+function initScheduleEditor(){
+let days=Math.max(1,Math.min(14,Number(plan.days||$("days").value)||1));
+$("scheduleDay").innerHTML=Array.from({length:days},(_,i)=>`<option value="${i+1}">Day ${i+1}</option>`).join("");
+$("scheduleDepartment").innerHTML=deps.map(d=>`<option>${d[0]}</option>`).join("");
+renderScheduleVendors();renderScheduleAdmin();
+}
+function renderScheduleVendors(){
+let dep=$("scheduleDepartment").value;
+let eligible=quotes.map((q,i)=>({...q,index:i})).filter(q=>q.department===dep&&(q.status==="Accepted"||q.status==="Backup Selected"));
+$("scheduleVendor").innerHTML='<option value="">No vendor assigned</option>'+eligible.map(q=>`<option value="${q.email}">${q.business} (${q.status})</option>`).join("");
+}
+function addSchedule(){
+let item={id:Date.now(),day:+$("scheduleDay").value,date:$("scheduleDate").value,name:$("scheduleName").value.trim(),start:$("scheduleStart").value,end:$("scheduleEnd").value,venue:$("scheduleVenue").value.trim(),department:$("scheduleDepartment").value,vendorEmail:$("scheduleVendor").value,work:$("scheduleWork").value.trim()};
+if(!item.name||!item.date||!item.start||!item.end||!item.venue)return alert("Event name, date, start/end time and venue fill pannunga");
+if(item.end<=item.start)return alert("End time start time-ku apram irukkanum");
+schedules.push(item);localStorage.fpSchedules=JSON.stringify(schedules);
+["scheduleName","scheduleStart","scheduleEnd","scheduleVenue","scheduleWork"].forEach(id=>$(id).value="");
+renderScheduleAdmin();alert("Schedule published to student and assigned vendor portals");
+}
+function renderScheduleAdmin(){
+if(!$("scheduleAdminList"))return;
+$("scheduleAdminList").innerHTML=schedules.length?schedules.slice().sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start)).map(x=>`<div class="card"><b>Day ${x.day} — ${x.name}</b><p>${x.date} • ${x.start}–${x.end}<br>Venue: ${x.venue}<br>Department: ${x.department}<br>Vendor: ${quotes.find(q=>q.email===x.vendorEmail)?.business||"Not assigned"}<br>Work: ${x.work||"—"}</p><button class="no" onclick="deleteSchedule(${x.id})">Delete</button></div>`).join(""):"No schedule items published yet.";
+}
+function deleteSchedule(id){
+schedules=schedules.filter(x=>x.id!==id);
+localStorage.fpSchedules=JSON.stringify(schedules);renderScheduleAdmin();
+}
+function scheduleCard(x){
+let v=quotes.find(q=>q.email===x.vendorEmail);
+return `<div class="card"><b>Day ${x.day} — ${x.name}</b><p>${x.date} • ${x.start}–${x.end}<br>Venue: ${x.venue}<br>Department: ${x.department}<br>${v?`Assigned vendor: ${v.business}<br>`:""}${x.work?`Work: ${x.work}`:""}</p></div>`;
+}
+function renderStudentSchedule(){
+$("studentSchedule").innerHTML=schedules.length?schedules.slice().sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start)).map(scheduleCard).join(""):"Staff has not published the day-wise schedule yet.";
+}
+function renderVendorSchedule(){
+let mine=schedules.filter(x=>x.vendorEmail===user).sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start));
+$("vendorSchedule").innerHTML=mine.length?mine.map(scheduleCard).join(""):"No work slot assigned to your vendor account yet.";
+}
+function eventDetailsHTML(){
+let p=plan;
+return p.name?`<h3>${p.name} • ${p.type}</h3><p>Date: ${p.date||"Not announced"} • Time: ${p.eventTime||"Not announced"} • Duration: ${p.days||1} day(s) • Expected attendees: ${p.people||"TBA"}</p><p>Main venue: ${p.venue||"Not announced"} — ${p.address||""}<br>Backup venue: ${p.backup||"Not announced"} — ${p.backupAddress||""}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address||p.venue||"")}">Open Google Maps ↗</a></p>`:"No event details published yet";
+}
+function riskDetailsHTML(){
+let p=plan,items=[["Power cut / electrical failure",p.powerRisk],["Medical emergency",p.medicalRisk],["Weather / rain",p.rainRisk],["Other risks",p.otherRisk]].filter(x=>x[1]);
+return items.length?`<h3>Risk & emergency plan</h3>${items.map(x=>`<p><b>${x[0]}:</b> ${x[1]}</p>`).join("")}`:"Risk and emergency plan will be updated by staff.";
+}
+function initStudent(){
+$("eventInfo").innerHTML=eventDetailsHTML();
+renderStudentSchedule();
+$("venueInfo")&&($("venueInfo").innerHTML="");
+$("weatherInfo")&&($("weatherInfo").textContent=plan.weatherText||"Latest weather update will be shared by staff.");
+$("eventInfo").innerHTML+=riskDetailsHTML();
+renderStudentStatus();
+}
+function renderStudentStatus(){
+let n=plan.people||1000;
+$("vchoice").innerHTML=deps.map(d=>{
+let lim=limits[d[0]]??Math.max(1,Math.ceil(n/d[2])),ap=apps.filter(a=>a.department===d[0]).length;
+return `<option value="${d[0]}" ${ap>=lim?"disabled":""}>${d[0]} — ${ap}/${lim} ${ap>=lim?"FULL":"filled"}</option>`;
+}).join("");
+$("volStatus").innerHTML=deps.map(d=>{
+let lim=limits[d[0]]??Math.max(1,Math.ceil(n/d[2])),ap=apps.filter(a=>a.department===d[0]).length;
+return `<div class="card"><b>${d[0]}</b> — ${ap}/${lim}<div class="progress"><span style="width:${Math.min(100,100*ap/Math.max(1,lim))}%"></span></div></div>`;
+}).join("");
+}
+function applyVolunteer(){
+let name=$("sname").value.trim(),dept=$("sdept").value.trim(),department=$("vchoice").value;
+if(!name||!dept||!department)return alert("All fields fill pannunga");
+if(apps.some(a=>a.email===user))return alert("One application per demo student account");
+let d=deps.find(x=>x[0]===department),lim=limits[department]??Math.max(1,Math.ceil((plan.people||1000)/d[2]));
+if(apps.filter(a=>a.department===department).length>=lim)return alert("Department limit full");
+apps.push({name,dept,department,email:user});
+localStorage.fpApps=JSON.stringify(apps);
+$("applyResult").innerHTML='<span class="pill green">Application submitted</span>';
+renderStudentStatus();
+}
+function initVendor(){
+$("vdepartment").innerHTML=deps.map(d=>`<option>${d[0]}</option>`).join("");
+renderVendorSchedule();
+$("vendorEventInfo").innerHTML=eventDetailsHTML()+riskDetailsHTML();
+renderMyQuoteStatus();
+}
+function renderMyQuoteStatus(){
+let mine=quotes.filter(q=>q.email===user);
+$("myQuoteStatus").innerHTML=mine.length?mine.map(q=>{
+let backup=q.status==="Backup Selected";
+return `<div class="card"><b>${q.department}</b><p>Quotation: ${money(q.amount)}<br><span class="pill ${q.status==="Accepted"?"green":q.status==="Rejected"?"red":"amber"}">${q.status}</span></p>${backup?"You are selected as the backup vendor for this department.":q.status==="Accepted"?"Your quotation has been accepted as the primary vendor.":q.status==="Rejected"?"Your quotation was rejected by staff.":"Your quotation is waiting for staff review."}</div>`;
+}).join(""):"You have not submitted a quotation yet.";
+}
+function submitQuote(){
+let business=$("business").value.trim(),contact=$("contact").value.trim(),department=$("vdepartment").value,amount=+$("amount").value,details=$("details").value.trim();
+if(!business||!contact||amount<=0||!details)return alert("Quotation details complete pannunga");
+quotes.push({business,contact,department,amount,details,status:"Pending",email:user});
+localStorage.fpQuotes=JSON.stringify(quotes);
+$("quoteResult").innerHTML='<span class="pill green">Quotation sent for staff review</span>';
+}
+function simulate(){
+let b=+$("whatBudget").value||0,used=deps.reduce((s,d)=>s+(+alloc[d[0]]||0),0),ratio=used?Math.min(1,b/used):1;
+$("simulation").innerHTML=`<div class="note">Proportional revised allocation suggestion. Staff must review before approval.</div><table><tr><th>Department</th><th>Current</th><th>Suggested</th></tr>${deps.map(d=>`<tr><td>${d[0]}</td><td>${money(alloc[d[0]])}</td><td>${money(Math.floor((alloc[d[0]]||0)*ratio))}</td></tr>`).join("")}</table><p>${b<used?"Budget shortfall: "+money(used-b):"Budget covers current allocations."} Volunteer shortage entered: ${$("shortage").value}. Reassign only after checking availability and skills.</p>`;
+}
+</script>
+</body>
+</html>
